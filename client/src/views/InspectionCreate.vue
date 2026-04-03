@@ -42,7 +42,6 @@
         <el-form-item label="现场拍照">
           <el-upload
             ref="uploadRef"
-            action="/api/inspection/upload"
             list-type="picture-card"
             :auto-upload="false"
             :on-change="handleFileChange"
@@ -51,7 +50,7 @@
           >
             <el-icon><Plus /></el-icon>
           </el-upload>
-          <div class="upload-tip">最多上传 5 张照片，支持 jpg/png 格式</div>
+          <div class="upload-tip">最多上传 5 张照片，支持 jpg/png 格式（本地存储）</div>
         </el-form-item>
 
         <el-form-item label="异常上报">
@@ -217,6 +216,8 @@ const draw = (e) => {
 
 const stopDrawing = () => {
   isDrawing = false
+  // 保存签名为 Base64
+  form.signature = signatureCanvas.value.toDataURL('image/png')
 }
 
 const clearSignature = () => {
@@ -224,12 +225,31 @@ const clearSignature = () => {
   form.signature = ''
 }
 
-const handleFileChange = (file, files) => {
-  form.photos = files.map(f => f.raw)
+const handleFileChange = async (file, files) => {
+  // 将图片转换为 Base64 存储
+  const base64Photos = await Promise.all(
+    files.map(f => {
+      return new Promise((resolve) => {
+        const reader = new FileReader()
+        reader.onload = (e) => resolve(e.target.result)
+        reader.readAsDataURL(f.raw)
+      })
+    })
+  )
+  form.photos = base64Photos
 }
 
-const handleRemove = (file, files) => {
-  form.photos = files.map(f => f.raw)
+const handleRemove = async (file, files) => {
+  const base64Photos = await Promise.all(
+    files.map(f => {
+      return new Promise((resolve) => {
+        const reader = new FileReader()
+        reader.onload = (e) => resolve(e.target.result)
+        reader.readAsDataURL(f.raw)
+      })
+    })
+  )
+  form.photos = base64Photos
 }
 
 const handleSubmit = async () => {
@@ -241,25 +261,34 @@ const handleSubmit = async () => {
       return
     }
 
-    submitting.value = true
-
-    const formData = new FormData()
-    formData.append('equipment_id', form.equipment_id)
-    formData.append('equipment_name', form.equipment_name)
-    formData.append('location', form.location)
-    formData.append('items', JSON.stringify(form.items))
-    formData.append('signature', form.signature)
-
-    if (form.hasAbnormal) {
-      formData.append('abnormal_description', form.abnormal_description)
-      formData.append('abnormal_level', form.abnormal_level)
+    if (form.items.length === 0) {
+      ElMessage.warning('请至少选择一个点检项目')
+      return
     }
 
-    form.photos.forEach(photo => {
-      formData.append('photos', photo)
-    })
+    if (!form.signature) {
+      ElMessage.warning('请签名')
+      return
+    }
 
-    await inspectionApi.createInspection(formData)
+    submitting.value = true
+
+    const userData = JSON.parse(localStorage.getItem('userInfo') || 'null')
+
+    const inspectionData = {
+      equipment_id: form.equipment_id,
+      equipment_name: form.equipment_name,
+      location: form.location,
+      items: JSON.stringify(form.items),
+      photos: JSON.stringify(form.photos),
+      signature: form.signature,
+      inspector_id: userData?.id,
+      inspector_name: userData?.name || 'Unknown',
+      abnormal_description: form.hasAbnormal ? form.abnormal_description : '',
+      abnormal_level: form.hasAbnormal ? form.abnormal_level : ''
+    }
+
+    await inspectionApi.createInspection(inspectionData)
     ElMessage.success('点检记录提交成功')
     router.push('/inspection')
   } catch (err) {

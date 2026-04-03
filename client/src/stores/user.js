@@ -1,6 +1,5 @@
 import { defineStore } from 'pinia'
 import { ref, computed } from 'vue'
-import axios from 'axios'
 
 export const useUserStore = defineStore('user', () => {
   const token = ref(localStorage.getItem('token') || '')
@@ -14,7 +13,6 @@ export const useUserStore = defineStore('user', () => {
     userInfo.value = user
     localStorage.setItem('token', newToken)
     localStorage.setItem('userInfo', JSON.stringify(user))
-    axios.defaults.headers.common['Authorization'] = `Bearer ${newToken}`
   }
 
   function logout() {
@@ -22,12 +20,11 @@ export const useUserStore = defineStore('user', () => {
     userInfo.value = null
     localStorage.removeItem('token')
     localStorage.removeItem('userInfo')
-    delete axios.defaults.headers.common['Authorization']
   }
 
   // 初始化 token
   if (token.value) {
-    axios.defaults.headers.common['Authorization'] = `Bearer ${token.value}`
+    // 本地存储版本不需要设置 axios header
   }
 
   return { token, userInfo, isLoggedIn, isAdmin, setAuth, logout }

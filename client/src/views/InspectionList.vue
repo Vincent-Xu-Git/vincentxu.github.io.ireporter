@@ -90,13 +90,14 @@ const loadList = async () => {
   loading.value = true
   try {
     const res = await inspectionApi.getList({
-      page: pagination.page,
-      limit: pagination.limit,
       keyword: filters.keyword,
       status: filters.status
     })
-    list.value = res.inspections
-    pagination.total = res.pagination.total
+    // 本地分页
+    const start = (pagination.page - 1) * pagination.limit
+    const end = start + pagination.limit
+    list.value = res.slice(start, end)
+    pagination.total = res.length
   } catch (err) {
     console.error(err)
   } finally {
@@ -106,14 +107,31 @@ const loadList = async () => {
 
 const handleExport = async () => {
   try {
-    const blob = await inspectionApi.exportExcel({ status: filters.status })
-    const url = window.URL.createObjectURL(blob)
-    const a = document.createElement('a')
-    a.href = url
-    a.download = `点检记录_${dayjs().format('YYYYMMDD')}.xlsx`
-    a.click()
-    window.URL.revokeObjectURL(url)
-    ElMessage.success('导出成功')
+    const res = await inspectionApi.exportExcel({ status: filters.status })
+    if (res.type === 'local') {
+      // 本地导出为 CSV
+      const inspections = res.data
+      const headers = ['ID', '设备编号', '设备名称', '位置', '点检员', '状态', '异常等级', '点检时间']
+      const rows = inspections.map(i => [
+        i.id,
+        i.equipment_id,
+        i.equipment_name,
+        i.location,
+        i.inspector_name,
+        i.status,
+        i.abnormal_level || '-',
+        i.createdAt
+      ])
+      const csv = [headers, ...rows].map(row => row.join(',')).join('\n')
+      const blob = new Blob(['\ufeff' + csv], { type: 'text/csv' })
+      const url = window.URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `点检记录_${dayjs().format('YYYYMMDD')}.csv`
+      a.click()
+      window.URL.revokeObjectURL(url)
+      ElMessage.success('导出成功')
+    }
   } catch (err) {
     console.error(err)
   }

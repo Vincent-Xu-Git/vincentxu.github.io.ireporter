@@ -4,8 +4,12 @@ import ElementPlus from 'element-plus'
 import 'element-plus/dist/index.css'
 import * as ElementPlusIconsVue from '@element-plus/icons-vue'
 import zhCn from 'element-plus/dist/locale/zh-cn.mjs'
+import { initDB } from './api/localDB'
 import App from './App.vue'
 import router from './router'
+
+// 初始化本地数据库
+initDB()
 
 const app = createApp(App)
 const pinia = createPinia()

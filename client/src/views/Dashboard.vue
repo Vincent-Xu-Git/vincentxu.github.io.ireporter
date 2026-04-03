@@ -122,7 +122,14 @@ const recentList = ref([])
 const loadStats = async () => {
   try {
     const res = await inspectionApi.getStats()
-    stats.value = res.stats
+    const today = new Date().toISOString().split('T')[0]
+    stats.value = {
+      total: res.total || 0,
+      today: (res.all || []).filter(i => i.createdAt?.startsWith(today)).length,
+      pending: res.pending || 0,
+      approved: res.approved || 0,
+      abnormal: (res.all || []).filter(i => i.abnormal_description).length
+    }
   } catch (err) {
     console.error(err)
   }
@@ -130,8 +137,8 @@ const loadStats = async () => {
 
 const loadRecent = async () => {
   try {
-    const res = await inspectionApi.getList({ page: 1, limit: 5 })
-    recentList.value = res.inspections
+    const res = await inspectionApi.getList({})
+    recentList.value = res.slice(0, 5)
   } catch (err) {
     console.error(err)
   }

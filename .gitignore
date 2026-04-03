@@ -2,9 +2,9 @@
 node_modules/
 client/node_modules/
 
-# Runtime data
-data/*.db
-uploads/
+# Runtime data (legacy, no longer used)
+# data/*.db
+# uploads/
 
 # Logs
 logs/
@@ -22,3 +22,7 @@ Thumbs.db
 # Environment
 .env
 .env.local
+
+# Build output
+dist/
+client/dist/

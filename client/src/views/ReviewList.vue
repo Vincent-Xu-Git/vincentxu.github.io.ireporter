@@ -112,15 +112,16 @@ const loadList = async () => {
   loading.value = true
   try {
     const res = await inspectionApi.getList({
-      page: pagination.page,
-      limit: pagination.limit,
       status: activeTab.value
     })
-    list.value = res.inspections
-    pagination.total = res.pagination.total
+    // 本地分页
+    const start = (pagination.page - 1) * pagination.limit
+    const end = start + pagination.limit
+    list.value = res.slice(start, end)
+    pagination.total = res.length
 
     if (activeTab.value === 'pending') {
-      stats.value.pending = pagination.total
+      stats.value.pending = res.filter(i => i.status === 'pending').length
     }
   } catch (err) {
     console.error(err)
@@ -143,9 +144,12 @@ const quickReview = (row, approved) => {
 const confirmReview = async () => {
   reviewing.value = true
   try {
+    const userData = JSON.parse(localStorage.getItem('userInfo') || 'null')
     await inspectionApi.submitReview(currentReviewId.value, {
       approved: reviewAction.value,
-      comment: reviewComment.value
+      review_comment: reviewComment.value,
+      reviewer_id: userData?.id,
+      reviewer_name: userData?.name || 'Unknown'
     })
     ElMessage.success('审核完成')
     showReviewDialog.value = false

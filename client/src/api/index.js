@@ -1,61 +1,72 @@
-import axios from 'axios'
 import { ElMessage } from 'element-plus'
-import { useUserStore } from '../stores/user'
+import { userAPI, equipmentAPI, inspectionAPI } from './localDB'
 
-const api = axios.create({
-  baseURL: '/api',
-  timeout: 30000
-})
-
-// 请求拦截器
-api.interceptors.request.use(
-  config => {
-    const userStore = useUserStore()
-    if (userStore.token) {
-      config.headers.Authorization = `Bearer ${userStore.token}`
-    }
-    return config
-  },
-  error => Promise.reject(error)
-)
-
-// 响应拦截器
-api.interceptors.response.use(
-  response => response.data,
-  error => {
-    if (error.response?.status === 401) {
-      const userStore = useUserStore()
-      userStore.logout()
-      ElMessage.error('登录已过期，请重新登录')
-      window.location.href = '/login'
-    } else {
-      ElMessage.error(error.response?.data?.error || '请求失败')
-    }
-    return Promise.reject(error)
-  }
-)
-
-// API 方法
+// API 方法 - 本地存储版本
 export const authApi = {
-  login: (data) => api.post('/auth/login', data),
-  getMe: () => api.get('/auth/me'),
-  getUsers: () => api.get('/auth/users'),
-  createUser: (data) => api.post('/auth/users', data)
+  login: async (data) => {
+    try {
+      return await userAPI.login(data)
+    } catch (error) {
+      throw new Error(error.message || '登录失败')
+    }
+  },
+  logout: async () => {
+    return await userAPI.logout()
+  },
+  getMe: async () => {
+    return await userAPI.getCurrentUser()
+  },
+  getUsers: async () => {
+    return await userAPI.getUsers()
+  },
+  createUser: async (data) => {
+    try {
+      return await userAPI.createUser(data)
+    } catch (error) {
+      throw new Error(error.message || '创建用户失败')
+    }
+  },
+  deleteUser: async (id) => {
+    return await userAPI.deleteUser(id)
+  }
 }
 
 export const inspectionApi = {
-  getEquipments: () => api.get('/inspection/equipments'),
-  createInspection: (data) => api.post('/inspection', data, {
-    headers: { 'Content-Type': 'multipart/form-data' }
-  }),
-  getList: (params) => api.get('/inspection', { params }),
-  getDetail: (id) => api.get(`/inspection/${id}`),
-  submitReview: (id, data) => api.post(`/inspection/${id}/review`, data),
-  exportExcel: (params) => api.get('/inspection/export/excel', {
-    params,
-    responseType: 'blob'
-  }),
-  getStats: () => api.get('/inspection/stats/overview')
+  getEquipments: async () => {
+    return await equipmentAPI.getAll()
+  },
+  createInspection: async (data) => {
+    try {
+      return await inspectionAPI.create(data)
+    } catch (error) {
+      throw new Error(error.message || '创建点检记录失败')
+    }
+  },
+  getList: async (params) => {
+    return await inspectionAPI.getList(params)
+  },
+  getDetail: async (id) => {
+    return await inspectionAPI.getDetail(id)
+  },
+  submitReview: async (id, data) => {
+    try {
+      return await inspectionAPI.submitReview(id, data)
+    } catch (error) {
+      throw new Error(error.message || '提交审核失败')
+    }
+  },
+  delete: async (id) => {
+    return await inspectionAPI.delete(id)
+  },
+  getStats: async () => {
+    return await inspectionAPI.getStats()
+  },
+  // 导出 Excel - 本地版本
+  exportExcel: async (params) => {
+    // 在浏览器端生成 Excel
+    const inspections = await inspectionAPI.getList(params)
+    return { data: inspections, type: 'local' }
+  }
 }
 
-export default api
+export default { authApi, inspectionApi }

@@ -90,7 +90,7 @@ const rules = {
 const loadUsers = async () => {
   try {
     const res = await authApi.getUsers()
-    users.value = res.users
+    users.value = res
   } catch (err) {
     console.error(err)
   }

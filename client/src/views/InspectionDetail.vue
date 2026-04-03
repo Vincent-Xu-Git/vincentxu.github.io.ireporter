@@ -119,7 +119,14 @@ const loadDetail = async () => {
   loading.value = true
   try {
     const res = await inspectionApi.getDetail(route.params.id)
-    detail.value = res.inspection
+    detail.value = res
+    // 解析 JSON 字符串
+    if (typeof detail.value.items === 'string') {
+      detail.value.items = JSON.parse(detail.value.items)
+    }
+    if (typeof detail.value.photos === 'string') {
+      detail.value.photos = JSON.parse(detail.value.photos)
+    }
     checkedItems.value = detail.value.items || []
   } catch (err) {
     console.error(err)
@@ -131,7 +138,13 @@ const loadDetail = async () => {
 const submitReview = async () => {
   reviewing.value = true
   try {
-    await inspectionApi.submitReview(route.params.id, reviewForm.value)
+    const userData = JSON.parse(localStorage.getItem('userInfo') || 'null')
+    await inspectionApi.submitReview(route.params.id, {
+      approved: reviewForm.value.approved,
+      review_comment: reviewForm.value.comment,
+      reviewer_id: userData?.id,
+      reviewer_name: userData?.name || 'Unknown'
+    })
     ElMessage.success('审核完成')
     showReviewDialog.value = false
     loadDetail()
