@@ -1,5 +1,5 @@
 {
-  "name": "factory-inspection-system",
+  "name": "i-reporter",
   "version": "1.0.0",
   "description": "工厂点检上报系统（纯前端版本，可部署到 GitHub Pages）",
   "scripts": {

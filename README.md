@@ -1,6 +1,6 @@
-# 工厂点检上报系统 (Factory Inspection System)
+# i-Reporter 工厂点检上报系统
 
-仿照 i-reporter 创建的完整工厂点检上报系统，基于 Vue3 + localStorage。**无需后端服务器**，可直接部署到 GitHub Pages。
+基于 Vue3 + localStorage 的工厂点检上报系统。**无需后端服务器**，可直接部署到 GitHub Pages。
 
 ## 系统功能
 
@@ -24,7 +24,7 @@
 
 ## 访问地址
 
-- **GitHub Pages**: https://vincent-xu-git.github.io/vincentxu.github.io.ireporter/
+- **GitHub Pages**: https://vincent-xu-git.github.io/i-reporter/
 - **本地开发**: http://localhost:5173
 
 ## 默认账户
@@ -38,7 +38,7 @@
 ## 项目结构
 
 ```
-factory-inspection-system/
+i-reporter/
 ├── client/
 │   ├── src/
 │   │   ├── api/
